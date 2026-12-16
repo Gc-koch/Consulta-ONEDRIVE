@@ -87,6 +87,12 @@ def main():
     if not itens:
         sys.exit("Nenhum PDF encontrado: link público pode ter mudado. Índice mantido.")
 
+    # Ordem fixa, para o arquivo só mudar quando os PDFs mudarem.
+    ordem = sorted(range(len(pastas)), key=lambda i: pastas[i])
+    novo_idx = {antigo: novo for novo, antigo in enumerate(ordem)}
+    pastas = [pastas[i] for i in ordem]
+    itens = sorted(([novo_idx[i[0]], *i[1:]] for i in itens), key=lambda i: (i[0], i[1]))
+
     indice = {
         "gerado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "host": HOST, "raiz": RAIZ, "share": SHARE,
