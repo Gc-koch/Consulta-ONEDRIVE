@@ -94,21 +94,15 @@ function update(){
   opcoes();
   const algum=loja.value||Object.values(SEL).some(s=>s.value);
   if(!algum){atual=[];lista.innerHTML="";mais.hidden=true;msg.textContent="Escolha a loja ou qualquer outro filtro para ver os PDFs.";return;}
-  atual=filtra().sort((a,b)=>ord(a.chave,b.chave)||ord(a.arq,b.arq));
+  atual=filtra().sort((a,b)=>b.data.localeCompare(a.data)||ord(a.chave,b.chave)||ord(a.arq,b.arq));
   const n=parseInt(loja.value,10);
   msg.textContent=atual.length.toLocaleString("pt-BR")+" planograma(s)"+(n?" para a loja "+n:"")+".";
   lista.innerHTML="";mostrados=0;render();
 }
 function render(){
   const fatia=atual.slice(mostrados,mostrados+PAG);
-  let html="",ultimo=mostrados?atual[mostrados-1].chave:null,aberto=false;
-  for(const i of fatia){
-    if(i.chave!==ultimo){if(aberto)html+="</div>";html+='<div class="grupo"><h2>'+esc(i.chave)+"</h2>";ultimo=i.chave;aberto=true;}
-    else if(!aberto){html+='<div class="grupo">';aberto=true;}
-    html+='<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">'+esc(cap(i.neg))+" · Atualizado em "+dt(i.data)+'</div></div><a href="'+esc(link(i))+'" target="_blank" rel="noopener">Abrir PDF</a></div>';
-  }
-  if(aberto)html+="</div>";
-  lista.insertAdjacentHTML("beforeend",html);
+  lista.insertAdjacentHTML("beforeend",fatia.map(i=>
+    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+" › "+esc(i.chave)+'</div></div><a href="'+esc(link(i))+'" target="_blank" rel="noopener">Abrir PDF</a></div>').join(""));
   mostrados+=fatia.length;
   mais.hidden=mostrados>=atual.length;
   mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
