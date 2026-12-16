@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
       - name: Ler pasta pública (somente leitura) e gerar indice.json
         env:
-          SHARE_TOKEN: ${{ secrets.SHARE_TOKEN }}
+          SHARE_TOKEN: ${{ secrets.PASTA_MASTER_ONEDRIVE }}
         run: python scripts/atualizar_indice.py
       - name: Salvar lista no repositório
         run: |
