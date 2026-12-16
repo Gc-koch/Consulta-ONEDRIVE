@@ -17,7 +17,7 @@ from http.cookiejar import CookieJar
 HOST = "https://kochhipermercado-my.sharepoint.com"
 SITE = "/personal/gc_kochhipermercado_onmicrosoft_com"
 RAIZ = SITE + "/Documents/DOCUMENTOS/One Drive/PDF Planogramas"
-SHARE = os.environ.get("SHARE_TOKEN", "cgoVe1_O7frbQ42blMAIVd3REgUDFo3TdOGfVI2uV9ApDLC0ng")
+SHARE = os.environ.get("SHARE_TOKEN", "").strip()
 LINK_PUBLICO = f"{HOST}/:f:/g/personal/gc_kochhipermercado_onmicrosoft_com/{SHARE}"
 SAIDA = os.path.join(os.path.dirname(__file__), "..", "docs", "indice.json")
 
@@ -59,6 +59,8 @@ def lojas(nome):
 
 
 def main():
+    if not SHARE:
+        sys.exit("Segredo SHARE_TOKEN não configurado no repositório. Índice mantido.")
     abrir_sessao_publica()
     pastas, itens, divergentes = [], [], []
 
