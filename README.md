@@ -4,7 +4,7 @@ Página onde a pessoa informa a loja, escolhe negócio, categoria e subcategoria
 
 ## Como funciona
 - `scripts/atualizar_indice.py` lê a pasta pública "PDF Planogramas" do OneDrive pelo link de visualização e gera `docs/indice.json`.
-- A automação `.github/workflows/atualizar-indice.yml` roda esse script a cada hora (8h às 19h, seg a sex) ou quando alguém clica em "Run workflow".
+- A automação `.github/workflows/atualizar-indice.yml` roda esse script a cada 30 minutos (8h às 19h, seg a sex) ou manualmente pela aba Actions.
 - O GitHub Pages publica a pasta `docs/`.
 
 ## Regras

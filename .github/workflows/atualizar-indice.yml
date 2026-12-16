@@ -3,8 +3,9 @@ name: Atualizar lista de planogramas
 on:
   workflow_dispatch:
   schedule:
-    # A cada hora, das 8h às 19h (horário de Brasília), segunda a sexta
-    - cron: "0 11-22 * * 1-5"
+    # A cada 30 minutos, das 8h às 19h (horário de Brasília), segunda a sexta
+    - cron: "0,30 11-21 * * 1-5"
+    - cron: "0 22 * * 1-5"
 
 permissions:
   contents: write

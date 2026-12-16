@@ -29,13 +29,18 @@ select:disabled{opacity:.55}
 .item a:hover{background:var(--pri-h)}
 .tag{display:inline-block;font-size:11px;background:#fff4d6;color:#7a5a00;border-radius:4px;padding:1px 6px;margin-left:6px}
 footer{text-align:center;color:var(--mut);font-size:13px;margin:32px 0}
-footer a{color:var(--pri)}
+button{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--txt);font-size:14px;font-weight:600;cursor:pointer}
+button:hover{border-color:var(--pri);color:var(--pri)}
+button:focus-visible{outline:2px solid var(--pri)}
+#limpar{margin-top:12px}
+#mais{display:block;margin:8px auto 0}
+#mais[hidden]{display:none}
 </style>
 </head>
 <body>
 <header>
   <h1>Consulta de Planogramas</h1>
-  <p>Informe a loja e escolha categoria e subcategoria para ver os PDFs.</p>
+  <p>Use qualquer filtro, em qualquer ordem, para encontrar os PDFs.</p>
 </header>
 <main>
   <div class="filtros">
@@ -43,66 +48,81 @@ footer a{color:var(--pri)}
     <div><label for="neg">Negócio</label><select id="neg" disabled></select></div>
     <div><label for="cat">Categoria</label><select id="cat" disabled></select></div>
     <div><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
+    <div><label for="mes">Mês de atualização</label><select id="mes" disabled></select></div>
   </div>
+  <button id="limpar" type="button">Limpar filtros</button>
   <div id="msg">Carregando lista de planogramas...</div>
   <div id="lista"></div>
-  <footer><span id="info"></span> · <a id="atualizar" target="_blank" rel="noopener">Atualizar lista</a></footer>
+  <button id="mais" type="button" hidden>Mostrar mais</button>
+  <footer><span id="info"></span></footer>
 </main>
 <script>
 {
-const REPO="Gc-koch/Consulta-ONEDRIVE";
-const ALL="__todas__", GERAL="Geral";
+const ALL="", GERAL="Geral", PAG=200;
+const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const $=id=>document.getElementById(id);
-const loja=$("loja"),neg=$("neg"),cat=$("cat"),sub=$("sub"),msg=$("msg"),lista=$("lista"),info=$("info");
-$("atualizar").href="https://github.com/"+REPO+"/actions/workflows/atualizar-indice.yml";
+const loja=$("loja"),msg=$("msg"),lista=$("lista"),info=$("info"),mais=$("mais");
+const SEL={neg:$("neg"),cat:$("cat"),sub:$("sub"),mes:$("mes")};
 const ord=(a,b)=>a.localeCompare(b,"pt-BR");
-const uniq=a=>[...new Set(a)].sort(ord);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dt=s=>{const [y,m,d]=s.split("-");return d+"/"+m+"/"+y;};
-const cap=s=>s.charAt(0)+s.slice(1).toLowerCase();
-let CFG,ITENS=[];
-function fill(sel,vals,todas){
-  const prev=sel.value;sel.innerHTML="";
-  if(todas) sel.add(new Option("Todas",ALL));
-  vals.forEach(v=>sel.add(new Option(v===v.toUpperCase()?cap(v):v,v)));
-  sel.disabled=!vals.length;
-  if([...sel.options].some(o=>o.value===prev)) sel.value=prev;
-}
+const cap=s=>s===s.toUpperCase()?s.charAt(0)+s.slice(1).toLowerCase():s;
+const nomeMes=k=>{const [y,m]=k.split("-");return MESES[+m-1].replace(/^./,c=>c.toUpperCase())+" de "+y;};
+const ROT={neg:cap,cat:v=>v,sub:v=>v,mes:nomeMes};
+let CFG,ITENS=[],atual=[],mostrados=0;
 function link(i){
   const enc=encodeURIComponent,p=CFG.raiz+"/"+i.pasta;
   return CFG.host+CFG.raiz.split("/Documents/")[0]+"/_layouts/15/onedrive.aspx?id="+enc(p+"/"+i.arq)+"&parent="+enc(p)+"&share="+CFG.share+"&ga=1";
 }
-function limpa(t){[neg,cat,sub].forEach(s=>{s.innerHTML="";s.disabled=true});lista.innerHTML="";msg.textContent=t;}
-function update(src){
+function filtra(exceto){
   const n=parseInt(loja.value,10);
-  if(!n) return limpa("Digite o número da loja para começar.");
-  let base=ITENS.filter(i=>i.lojas.includes(n));
-  if(!base.length) return limpa("Nenhum planograma encontrado para a loja "+n+".");
-  if(src==="loja"||!neg.options.length) fill(neg,uniq(base.map(i=>i.neg)),false);
-  base=base.filter(i=>i.neg===neg.value);
-  if(src!=="cat"&&src!=="sub") fill(cat,uniq(base.map(i=>i.cat)),true);
-  if(cat.value!==ALL) base=base.filter(i=>i.cat===cat.value);
-  if(src!=="sub") fill(sub,cat.value===ALL?[]:uniq(base.map(i=>i.sub)),true);
-  if(cat.value===ALL) sub.disabled=true;
-  if(sub.value&&sub.value!==ALL) base=base.filter(i=>i.sub===sub.value);
-  render(base,n);
+  return ITENS.filter(i=>(!n||i.lojas.includes(n))&&Object.keys(SEL).every(k=>k===exceto||!SEL[k].value||i[k]===SEL[k].value));
 }
-function render(itens,n){
-  msg.textContent=itens.length+" planograma(s) para a loja "+n+".";
-  const g={};
-  itens.forEach(i=>{const k=i.cat+" › "+i.sub+(i.grupo?" › "+i.grupo:"");(g[k]=g[k]||[]).push(i);});
-  lista.innerHTML=Object.keys(g).sort(ord).map(k=>'<div class="grupo"><h2>'+esc(k)+'</h2>'+g[k].sort((a,b)=>ord(a.arq,b.arq)).map(i=>
-    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+'</div></div><a href="'+esc(link(i))+'" target="_blank" rel="noopener">Abrir PDF</a></div>').join("")+'</div>').join("");
+function opcoes(){
+  for(const k in SEL){
+    const sel=SEL[k],prev=sel.value;
+    let vals=[...new Set(filtra(k).map(i=>i[k]))];
+    vals=k==="mes"?vals.sort().reverse():vals.sort(ord);
+    sel.innerHTML="";
+    sel.add(new Option(k==="mes"?"Todos":"Todas",ALL));
+    vals.forEach(v=>sel.add(new Option(ROT[k](v),v)));
+    sel.value=vals.includes(prev)?prev:ALL;
+    sel.disabled=!vals.length;
+  }
 }
-loja.addEventListener("input",()=>update("loja"));
-neg.addEventListener("change",()=>update("neg"));
-cat.addEventListener("change",()=>update("cat"));
-sub.addEventListener("change",()=>update("sub"));
+function update(){
+  opcoes();
+  const algum=loja.value||Object.values(SEL).some(s=>s.value);
+  if(!algum){atual=[];lista.innerHTML="";mais.hidden=true;msg.textContent="Escolha a loja ou qualquer outro filtro para ver os PDFs.";return;}
+  atual=filtra().sort((a,b)=>ord(a.chave,b.chave)||ord(a.arq,b.arq));
+  const n=parseInt(loja.value,10);
+  msg.textContent=atual.length.toLocaleString("pt-BR")+" planograma(s)"+(n?" para a loja "+n:"")+".";
+  lista.innerHTML="";mostrados=0;render();
+}
+function render(){
+  const fatia=atual.slice(mostrados,mostrados+PAG);
+  let html="",ultimo=mostrados?atual[mostrados-1].chave:null,aberto=false;
+  for(const i of fatia){
+    if(i.chave!==ultimo){if(aberto)html+="</div>";html+='<div class="grupo"><h2>'+esc(i.chave)+"</h2>";ultimo=i.chave;aberto=true;}
+    else if(!aberto){html+='<div class="grupo">';aberto=true;}
+    html+='<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">'+esc(cap(i.neg))+" · Atualizado em "+dt(i.data)+'</div></div><a href="'+esc(link(i))+'" target="_blank" rel="noopener">Abrir PDF</a></div>';
+  }
+  if(aberto)html+="</div>";
+  lista.insertAdjacentHTML("beforeend",html);
+  mostrados+=fatia.length;
+  mais.hidden=mostrados>=atual.length;
+  mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
+}
+loja.addEventListener("input",update);
+Object.values(SEL).forEach(s=>s.addEventListener("change",update));
+mais.addEventListener("click",render);
+$("limpar").addEventListener("click",()=>{loja.value="";Object.values(SEL).forEach(s=>s.value=ALL);update();});
 fetch("indice.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
   CFG=d;
-  ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/");return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],cat:p[1]||GERAL,sub:p[2]||GERAL,grupo:p.slice(3).join(" / ")};});
+  ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),cat=p[1]||GERAL,sub=p[2]||GERAL,grupo=p.slice(3).join(" / ");
+    return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],cat,sub,mes:data.slice(0,7),chave:cat+" › "+sub+(grupo?" › "+grupo:"")};});
   info.textContent="Lista atualizada em "+new Date(d.gerado).toLocaleString("pt-BR")+" · "+ITENS.length.toLocaleString("pt-BR")+" PDFs";
-  loja.disabled=false;loja.focus();update("loja");
+  loja.disabled=false;update();loja.focus();
 }).catch(()=>{msg.textContent="Não foi possível carregar a lista de planogramas. Tente recarregar a página.";});
 }
 </script>
