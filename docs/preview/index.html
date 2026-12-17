@@ -55,9 +55,8 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 #menu h2{margin:0 0 16px;font-size:20px;color:var(--sk-titulo)}
 .opcoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .opcoes button{height:96px;font-size:20px;border-radius:24px}
-#menu[hidden],#vPlano[hidden],#vPlantas[hidden],#voltar[hidden]{display:none}
+#menu[hidden],#vConsulta[hidden],#voltar[hidden]{display:none}
 #voltar{margin:0 0 12px;height:40px}
-#vPlantas{background:var(--sk-superficie);border-radius:24px;box-shadow:var(--sombra);padding:24px;color:var(--sk-titulo);font-size:16px;font-weight:700;text-align:center}
 @media(max-width:600px){.opcoes{grid-template-columns:1fr}.opcoes button{height:72px}header{padding:14px 16px}.topo{gap:12px}.topo>div{flex:1;text-align:center;padding-right:56px}header h1{font-size:18px;line-height:1.2}header h1 .t{display:block}header h1 .de{display:none}.selo{margin-left:0}header p{display:none}.logo{width:44px;height:44px;border-radius:12px}main{margin:14px auto}.filtros{grid-template-columns:1fr 1fr;padding:14px;gap:10px;border-radius:20px}label{margin-left:10px}input,select{padding:0 12px;text-overflow:ellipsis}#msg{margin:14px 4px 8px;font-size:16px}.item{padding:12px 14px;gap:10px;margin-bottom:8px}.item .nome{font-size:14px}.acoes{width:100%}.item a{flex:1;min-width:0;height:40px;line-height:40px}.item a.sec{line-height:38px}}
 </style>
 </head>
@@ -66,7 +65,7 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
   <div class="topo">
     <img class="logo" src="logo.png" alt="GC Koch" width="56" height="56">
     <div>
-      <h1><span class="t">Consulta</span><span class="de"> de </span><span class="t">Planogramas</span> <span class="selo">Prévia</span></h1>
+      <h1><span class="t">Consulta</span><span class="de"> de </span><span class="t" id="tit">Planogramas e Plantas</span> <span class="selo">Prévia</span></h1>
       <p>Use qualquer filtro, em qualquer ordem, para encontrar os PDFs.</p>
     </div>
   </div>
@@ -78,17 +77,16 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
     <div class="opcoes"><button id="optPlano" type="button">Planograma</button><button id="optPlantas" type="button">Plantas</button></div>
   </div>
   <button id="voltar" type="button" hidden>← Voltar</button>
-  <div id="vPlantas" hidden>Consulta de plantas em breve.</div>
-  <div id="vPlano" hidden>
+  <div id="vConsulta" hidden>
   <div class="filtros">
     <div><label for="loja">Loja</label><input id="loja" type="number" inputmode="numeric" enterkeyhint="search" min="1" placeholder="Ex.: 12" disabled></div>
     <div><label for="neg">Negócio</label><select id="neg" disabled></select></div>
-    <div><label for="cat">Categoria</label><select id="cat" disabled></select></div>
-    <div><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
+    <div id="fCat"><label for="cat">Categoria</label><select id="cat" disabled></select></div>
+    <div id="fSub"><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
     <div><label for="mes">Mês de atualização</label><select id="mes" disabled></select></div>
     <div class="acao-filtro"><button id="limpar" type="button">Limpar filtros</button></div>
   </div>
-  <div id="msg">Carregando lista de planogramas...</div>
+  <div id="msg"></div>
   <div id="lista"></div>
   <button id="mais" type="button" hidden>Mostrar mais</button>
   </div>
@@ -138,13 +136,13 @@ function update(){
   if(!algum){atual=[];lista.innerHTML="";mais.hidden=true;msg.textContent="Escolha a loja ou qualquer outro filtro para ver os PDFs.";return;}
   atual=filtra().sort((a,b)=>b.data.localeCompare(a.data)||ord(a.chave,b.chave)||ord(a.arq,b.arq));
   const n=parseInt(loja.value,10);
-  msg.textContent=atual.length.toLocaleString("pt-BR")+" planograma(s)"+(n?" para a loja "+n:"")+".";
+  msg.textContent=atual.length.toLocaleString("pt-BR")+" "+MODOS[modo].nome+(n?" para a loja "+n:"")+".";
   lista.innerHTML="";mostrados=0;render();
 }
 function render(){
   const fatia=atual.slice(mostrados,mostrados+PAG);
   lista.insertAdjacentHTML("beforeend",fatia.map(i=>
-    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+" › "+esc(i.chave)+'</div></div><div class="acoes"><a href="'+esc(linkPdf(i))+'" target="_blank" rel="noopener">Abrir PDF</a><a class="sec" href="'+esc(linkBaixar(i))+'" target="_blank" rel="noopener">Baixar</a></div></div>').join(""));
+    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+(i.chave?" › "+esc(i.chave):"")+'</div></div><div class="acoes"><a href="'+esc(linkPdf(i))+'" target="_blank" rel="noopener">Abrir PDF</a><a class="sec" href="'+esc(linkBaixar(i))+'" target="_blank" rel="noopener">Baixar</a></div></div>').join(""));
   mostrados+=fatia.length;
   mais.hidden=mostrados>=atual.length;
   mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
@@ -166,29 +164,43 @@ lista.addEventListener("click",e=>{
   try{sessionStorage.setItem("od-validado","1");}catch(_){}
   setTimeout(()=>{try{w.location.href=a.href;}catch(_){window.open(a.href,"_blank");}},1000);
 });
+const simula=location.search.includes("teste-erro");
+const MODOS={
+  plano:{indice:"../indice.json",status:"../status.json",nome:"planograma(s)",lista:"planogramas",tit:"Planogramas"},
+  plantas:{indice:"../indice-plantas.json",status:"../status-plantas.json",nome:"planta(s)",lista:"plantas",tit:"Plantas"}};
+let modo="plano",seq=0;
+function carrega(m){
+  const M=MODOS[m],meu=++seq;modo=m;
+  CFG=null;ITENS=[];atual=[];lista.innerHTML="";mais.hidden=true;info.textContent="";$("alerta").hidden=true;
+  loja.value="";loja.classList.remove("ativo");loja.disabled=true;
+  Object.values(SEL).forEach(x=>{x.value=ALL;x.classList.remove("ativo");x.disabled=true;});
+  $("fCat").hidden=$("fSub").hidden=m==="plantas";
+  $("tit").textContent=M.tit;
+  msg.textContent="Carregando lista de "+M.lista+"...";
+  (simula?Promise.resolve({ok:false,erro:"(Simulação) O link público do OneDrive não abriu (pode ter sido removido ou expirado).",desde:new Date().toISOString()}):fetch(M.status,{cache:"no-store"}).then(r=>r.ok?r.json():null)).then(st=>{
+    if(meu!==seq||!st||st.ok!==false) return;
+    const a=$("alerta");
+    a.innerHTML="<strong>Erro no link do OneDrive</strong>";
+    a.append(st.erro+" Desde "+new Date(st.desde).toLocaleString("pt-BR")+". A lista abaixo pode estar desatualizada e alguns PDFs podem não abrir.");
+    a.hidden=false;
+  }).catch(()=>{});
+  fetch(M.indice,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
+    if(meu!==seq) return;
+    CFG=d;
+    ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),cat=p[1]||GERAL,sub=p[2]||GERAL,grupo=p.slice(3).join(" / ");
+      return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],cat,sub,mes:data.slice(0,7),chave:m==="plantas"?"":cat+" › "+sub+(grupo?" › "+grupo:"")};});
+    info.textContent="Lista atualizada em "+new Date(d.gerado).toLocaleString("pt-BR")+" · "+ITENS.length.toLocaleString("pt-BR")+" PDFs";
+    loja.disabled=false;update();if(matchMedia("(pointer:fine)").matches)loja.focus();
+  }).catch(()=>{if(meu===seq)msg.textContent="Não foi possível carregar a lista de "+M.lista+". Tente recarregar a página.";});
+}
 function ir(v){
-  $("menu").hidden=v!=="menu";$("vPlano").hidden=v!=="plano";$("vPlantas").hidden=v!=="plantas";$("voltar").hidden=v==="menu";
-  if(v==="plano"&&!loja.disabled&&matchMedia("(pointer:fine)").matches)loja.focus();
+  $("menu").hidden=v!=="menu";$("vConsulta").hidden=v==="menu";$("voltar").hidden=v==="menu";
+  if(v==="menu"){seq++;$("tit").textContent="Planogramas e Plantas";$("alerta").hidden=true;}else carrega(v);
 }
 $("optPlano").addEventListener("click",()=>ir("plano"));
 $("optPlantas").addEventListener("click",()=>ir("plantas"));
 $("voltar").addEventListener("click",()=>ir("menu"));
 $("limpar").addEventListener("click",()=>{loja.value="";Object.values(SEL).forEach(s=>s.value=ALL);update();});
-const simula=location.search.includes("teste-erro");
-(simula?Promise.resolve({ok:false,erro:"(Simulação) O link público do OneDrive não abriu (pode ter sido removido ou expirado).",desde:new Date().toISOString()}):fetch("../status.json",{cache:"no-store"}).then(r=>r.ok?r.json():null)).then(st=>{
-  if(!st||st.ok!==false) return;
-  const a=$("alerta");
-  a.innerHTML="<strong>Erro no link do OneDrive</strong>";
-  a.append(st.erro+" Desde "+new Date(st.desde).toLocaleString("pt-BR")+". A lista abaixo pode estar desatualizada e alguns PDFs podem não abrir.");
-  a.hidden=false;
-}).catch(()=>{});
-fetch("../indice.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
-  CFG=d;
-  ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),cat=p[1]||GERAL,sub=p[2]||GERAL,grupo=p.slice(3).join(" / ");
-    return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],cat,sub,mes:data.slice(0,7),chave:cat+" › "+sub+(grupo?" › "+grupo:"")};});
-  info.textContent="Lista atualizada em "+new Date(d.gerado).toLocaleString("pt-BR")+" · "+ITENS.length.toLocaleString("pt-BR")+" PDFs";
-  loja.disabled=false;update();if(!$("vPlano").hidden&&matchMedia("(pointer:fine)").matches)loja.focus();
-}).catch(()=>{msg.textContent="Não foi possível carregar a lista de planogramas. Tente recarregar a página.";});
 }
 </script>
 </body>

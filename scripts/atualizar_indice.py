@@ -16,14 +16,25 @@ from http.cookiejar import CookieJar
 
 HOST = "https://kochhipermercado-my.sharepoint.com"
 SITE = "/personal/gc_kochhipermercado_onmicrosoft_com"
-RAIZ = SITE + "/Documents/DOCUMENTOS/One Drive/PDF Planogramas"
+# Uso: python atualizar_indice.py [planogramas|plantas]  (padrão: planogramas)
+ALVO = sys.argv[1] if len(sys.argv) > 1 else "planogramas"
+if ALVO == "plantas":
+    # Pasta de plantas: caminho dentro do OneDrive, informado em PLANTAS_RAIZ.
+    RAIZ = SITE + "/Documents/" + os.environ.get("PLANTAS_RAIZ", "").strip("/")
+    ARQ_INDICE, ARQ_STATUS, SEGREDO = "indice-plantas.json", "status-plantas.json", "PLANTAS_ONEDRIVE"
+else:
+    RAIZ = SITE + "/Documents/DOCUMENTOS/One Drive/PDF Planogramas"
+    ARQ_INDICE, ARQ_STATUS, SEGREDO = "indice.json", "status.json", "PASTA_MASTER_ONEDRIVE"
 # Aceita só o código ou o link completo de compartilhamento.
 SHARE = os.environ.get("SHARE_TOKEN", "").strip().split("?")[0].rstrip("/").split("/")[-1]
 LINK_PUBLICO = f"{HOST}/:f:/g/personal/gc_kochhipermercado_onmicrosoft_com/{SHARE}"
-SAIDA = os.path.join(os.path.dirname(__file__), "..", "docs", "indice.json")
-STATUS = os.path.join(os.path.dirname(__file__), "..", "docs", "status.json")
+SAIDA = os.path.join(os.path.dirname(__file__), "..", "docs", ARQ_INDICE)
+STATUS = os.path.join(os.path.dirname(__file__), "..", "docs", ARQ_STATUS)
 
 RE_LOJA = re.compile(r"\b(AT|SM)\b(?:\s+[A-Z]{1,4})?\s+(\d{1,3}(?:\s*[,e&/-]\s*\d{1,3})*)\b", re.I)
+
+# Plantas: "Planta Koch 02 Tijucas" / "Planta Komprão 10 São João Batista" -> loja 2 / loja 10.
+RE_PLANTA = re.compile(r"^\s*Planta\s+\S+\s+(\d{1,3})\b", re.I)
 
 jar = CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -56,7 +67,8 @@ def lojas(nome):
     base = re.sub(r"\.pdf$", "", nome, flags=re.I)
     achados = list(RE_LOJA.finditer(base))
     if not achados:
-        return []
+        m = RE_PLANTA.match(base) if ALVO == "plantas" else None
+        return [int(m.group(1))] if m else []
     return sorted({int(n) for n in re.findall(r"\d+", achados[-1].group(2))})
 
 
@@ -92,7 +104,7 @@ def main():
 
 def gerar():
     if not SHARE:
-        raise ErroLink("Segredo PASTA_MASTER_ONEDRIVE não configurado no repositório.")
+        raise ErroLink("Segredo " + SEGREDO + " não configurado no repositório.")
     try:
         abrir_sessao_publica()
     except Exception as e:

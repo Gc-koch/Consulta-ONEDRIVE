@@ -38,12 +38,18 @@ jobs:
         env:
           SHARE_TOKEN: ${{ secrets.PASTA_MASTER_ONEDRIVE }}
         run: python scripts/atualizar_indice.py
+      - name: Ler pasta pública de plantas (somente leitura) e gerar indice-plantas.json
+        if: always() && steps.horario.outputs.pular != '1'
+        env:
+          SHARE_TOKEN: ${{ secrets.PLANTAS_ONEDRIVE }}
+          PLANTAS_RAIZ: DOCUMENTOS/One Drive/Plantas Lojas
+        run: python scripts/atualizar_indice.py plantas
       - name: Salvar lista no repositório
         if: always() && steps.horario.outputs.pular != '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add docs/indice.json docs/status.json 2>/dev/null || git add docs/indice.json
+          git add docs/indice.json docs/status.json docs/indice-plantas.json docs/status-plantas.json 2>/dev/null || git add docs/indice.json
           if git diff --cached --quiet; then
             echo "Lista sem mudanças."
           else
