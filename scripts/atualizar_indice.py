@@ -21,6 +21,7 @@ RAIZ = SITE + "/Documents/DOCUMENTOS/One Drive/PDF Planogramas"
 SHARE = os.environ.get("SHARE_TOKEN", "").strip().split("?")[0].rstrip("/").split("/")[-1]
 LINK_PUBLICO = f"{HOST}/:f:/g/personal/gc_kochhipermercado_onmicrosoft_com/{SHARE}"
 SAIDA = os.path.join(os.path.dirname(__file__), "..", "docs", "indice.json")
+STATUS = os.path.join(os.path.dirname(__file__), "..", "docs", "status.json")
 
 RE_LOJA = re.compile(r"\b(AT|SM)\b(?:\s+[A-Z]{1,4})?\s+(\d{1,3}(?:\s*[,e&/-]\s*\d{1,3})*)\b", re.I)
 
@@ -59,10 +60,43 @@ def lojas(nome):
     return sorted({int(n) for n in re.findall(r"\d+", achados[-1].group(2))})
 
 
+class ErroLink(Exception):
+    """Falha de acesso ao link público do OneDrive."""
+
+
+def salvar_status(ok, erro=""):
+    """Grava docs/status.json só quando a situação muda, para o site avisar falhas do link."""
+    try:
+        with open(STATUS, encoding="utf-8") as f:
+            anterior = json.load(f)
+        if anterior.get("ok") == ok and anterior.get("erro") == erro:
+            return
+    except (OSError, ValueError):
+        pass
+    desde = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with open(STATUS, "w", encoding="utf-8") as f:
+        json.dump({"ok": ok, "erro": erro, "desde": desde}, f, ensure_ascii=False)
+
+
 def main():
+    try:
+        gerar()
+    except ErroLink as e:
+        salvar_status(False, str(e))
+        sys.exit(f"Erro no link do OneDrive: {e} Índice mantido.")
+    except Exception as e:
+        salvar_status(False, "Não foi possível acessar a pasta do OneDrive.")
+        sys.exit(f"Erro no link do OneDrive: {e!r}. Índice mantido.")
+    salvar_status(True)
+
+
+def gerar():
     if not SHARE:
-        sys.exit("Segredo PASTA_MASTER_ONEDRIVE não configurado no repositório. Índice mantido.")
-    abrir_sessao_publica()
+        raise ErroLink("Segredo PASTA_MASTER_ONEDRIVE não configurado no repositório.")
+    try:
+        abrir_sessao_publica()
+    except Exception as e:
+        raise ErroLink("O link público do OneDrive não abriu (pode ter sido removido ou expirado).") from e
     pastas, itens, divergentes = [], [], []
 
     def visitar(caminho):
@@ -85,7 +119,7 @@ def main():
             fila = [p for filhos in ex.map(visitar, fila) for p in filhos]
 
     if not itens:
-        sys.exit("Nenhum PDF encontrado: link público pode ter mudado. Índice mantido.")
+        raise ErroLink("Nenhum PDF encontrado pelo link público (o compartilhamento pode ter mudado).")
 
     # Ordem fixa, para o arquivo só mudar quando os PDFs mudarem.
     ordem = sorted(range(len(pastas)), key=lambda i: pastas[i])

@@ -34,6 +34,9 @@ button{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:6px
 button:hover{border-color:var(--pri);color:var(--pri)}
 button:focus-visible{outline:2px solid var(--pri)}
 #limpar{margin-top:12px}
+#alerta{background:#fde8e8;color:#8a1c1c;border:1px solid #f3b4b4;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:14px}
+#alerta strong{display:block;font-size:15px;margin-bottom:2px}
+#alerta[hidden]{display:none}
 #mais{display:block;margin:8px auto 0}
 #mais[hidden]{display:none}
 </style>
@@ -44,6 +47,7 @@ button:focus-visible{outline:2px solid var(--pri)}
   <p>Use qualquer filtro, em qualquer ordem, para encontrar os PDFs.</p>
 </header>
 <main>
+  <div id="alerta" role="alert" hidden></div>
   <div class="filtros">
     <div><label for="loja">Loja</label><input id="loja" type="number" inputmode="numeric" min="1" placeholder="Ex.: 12" disabled></div>
     <div><label for="neg">Negócio</label><select id="neg" disabled></select></div>
@@ -112,6 +116,13 @@ loja.addEventListener("input",update);
 Object.values(SEL).forEach(s=>s.addEventListener("change",update));
 mais.addEventListener("click",render);
 $("limpar").addEventListener("click",()=>{loja.value="";Object.values(SEL).forEach(s=>s.value=ALL);update();});
+fetch("../status.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(st=>{
+  if(!st||st.ok!==false) return;
+  const a=$("alerta");
+  a.innerHTML="<strong>Erro no link do OneDrive</strong>";
+  a.append(st.erro+" Desde "+new Date(st.desde).toLocaleString("pt-BR")+". A lista abaixo pode estar desatualizada e alguns PDFs podem não abrir.");
+  a.hidden=false;
+}).catch(()=>{});
 fetch("../indice.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
   CFG=d;
   ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),cat=p[1]||GERAL,sub=p[2]||GERAL,grupo=p.slice(3).join(" / ");

@@ -39,14 +39,14 @@ jobs:
           SHARE_TOKEN: ${{ secrets.PASTA_MASTER_ONEDRIVE }}
         run: python scripts/atualizar_indice.py
       - name: Salvar lista no repositório
-        if: steps.horario.outputs.pular != '1'
+        if: always() && steps.horario.outputs.pular != '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add docs/indice.json
+          git add docs/indice.json docs/status.json 2>/dev/null || git add docs/indice.json
           if git diff --cached --quiet; then
             echo "Lista sem mudanças."
           else
-            git commit -m "Atualiza lista de planogramas"
+            git commit -m "Atualiza lista de planogramas e status do link"
             git push
           fi
