@@ -126,7 +126,7 @@ lista.addEventListener("click",e=>{
   const w=window.open(CFG.host+"/:f:/g/personal/"+CFG.raiz.split("/personal/")[1].split("/")[0]+"/"+CFG.share,"_blank");
   if(!w){location.href=a.href;return;}
   try{sessionStorage.setItem("od-validado","1");}catch(_){}
-  setTimeout(()=>{try{w.location.href=a.href;}catch(_){window.open(a.href,"_blank");}},3500);
+  setTimeout(()=>{try{w.location.href=a.href;}catch(_){window.open(a.href,"_blank");}},1000);
 });
 $("limpar").addEventListener("click",()=>{loja.value="";Object.values(SEL).forEach(s=>s.value=ALL);update();});
 const simula=location.search.includes("teste-erro");
