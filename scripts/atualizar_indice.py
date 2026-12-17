@@ -16,7 +16,6 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.cookiejar import CookieJar
-from zoneinfo import ZoneInfo
 
 HOST = "https://kochhipermercado-my.sharepoint.com"
 SITE = "/personal/gc_kochhipermercado_onmicrosoft_com"
@@ -67,8 +66,8 @@ def abrir_sessao_publica():
 def listar(pasta):
     q = urllib.parse.quote(pasta.replace("'", "''"))
     url = (f"{HOST}{SITE}/_api/web/GetFolderByServerRelativeUrl('{q}')"
-           "?$expand=Folders,Files,Files/ListItemAllFields&$select=ItemCount,Folders/Name,Folders/ServerRelativeUrl,"
-           "Files/Name,Files/UniqueId,Files/TimeLastModified,Files/ListItemAllFields/Modified")
+           "?$expand=Folders,Files&$select=ItemCount,Folders/Name,Folders/ServerRelativeUrl,"
+           "Files/Name,Files/UniqueId,Files/TimeLastModified")
     req = urllib.request.Request(url, headers={"Accept": "application/json;odata=nometadata"})
     for tentativa in range(4):
         try:
@@ -83,22 +82,6 @@ def listar(pasta):
 def curto(uid):
     """Identificador estável do arquivo (não muda ao renomear ou mover), encurtado."""
     return hashlib.sha1(uid.lower().encode()).hexdigest()[:12]
-
-
-def data_modificado(f):
-    """Data de "Modificado" como o OneDrive mostra (data do conteúdo).
-
-    Files/TimeLastModified muda quando alguém move ou reorganiza as pastas, então não serve.
-    ListItemAllFields/Modified vem no horário do site (Costa Oeste dos EUA); converto para Brasília.
-    """
-    m = (f.get("ListItemAllFields") or {}).get("Modified")
-    if m:
-        try:
-            dt = datetime.fromisoformat(m).replace(tzinfo=ZoneInfo("America/Los_Angeles"))
-            return dt.astimezone(ZoneInfo("America/Sao_Paulo")).date().isoformat()
-        except Exception:
-            return m[:10]
-    return f["TimeLastModified"][:10]
 
 
 def lojas(nome):
@@ -188,7 +171,7 @@ def gerar():
             idx = len(pastas)
             pastas.append(rel)
             for f in pdfs:
-                itens.append([idx, f["Name"], lojas(f["Name"]), data_modificado(f), curto(f["UniqueId"])])
+                itens.append([idx, f["Name"], lojas(f["Name"]), f["TimeLastModified"][:10], curto(f["UniqueId"])])
         return [d["ServerRelativeUrl"] for d in dados["Folders"] if d["Name"] != "Forms"]
 
     fila = [RAIZ]
