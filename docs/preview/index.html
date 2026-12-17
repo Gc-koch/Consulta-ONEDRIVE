@@ -192,7 +192,10 @@ function carrega(m){
   fetch(M.indice,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
     if(meu!==seq) return;
     CFG=d;
-    ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),dep=p[1]||GERAL,cat=p[2]||GERAL,sub=p[3]||GERAL,seg=p.slice(4).join(" / ")||GERAL;
+    // A pasta "LOJA 56 CAIXARIA" não tem o nível de departamento: Açougue, Bazar, Bebidas... já são categorias.
+    const SEM_DEP="LOJA 56 CAIXARIA";
+    const DEPS=new Set(d.pastas.filter(x=>x!==SEM_DEP&&!x.startsWith(SEM_DEP+"/")).map(x=>x.split("/")[1]).filter(Boolean));
+    ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p0=d.pastas[pi].split("/"),p=p0[0]===SEM_DEP&&p0[1]&&!DEPS.has(p0[1])?[p0[0],GERAL,...p0.slice(1)]:p0,dep=p[1]||GERAL,cat=p[2]||GERAL,sub=p[3]||GERAL,seg=p.slice(4).join(" / ")||GERAL;
       return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],dep,cat,sub,seg,mes:data.slice(0,7),chave:m==="plantas"?"":dep+" › "+cat+" › "+sub+(seg!==GERAL?" › "+seg:"")};});
     info.textContent="Lista atualizada em "+new Date(d.gerado).toLocaleString("pt-BR")+" · "+ITENS.length.toLocaleString("pt-BR")+" PDFs";
     loja.disabled=false;update();if(matchMedia("(pointer:fine)").matches)loja.focus();
