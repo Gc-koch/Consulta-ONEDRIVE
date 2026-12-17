@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prévia - Consulta de Planogramas</title>
 <meta name="robots" content="noindex">
 <meta name="claude:search" content="Página de consulta de planogramas em PDF. A pessoa digita o número da loja, escolhe negócio, categoria e subcategoria, e recebe a lista de PDFs com botão para abrir. Visual limpo com filtros no topo e lista de resultados agrupada.">
@@ -15,7 +15,7 @@
 --sk-titulo:#0F172A;--sk-texto:#4B4B4D;--sk-texto-sec:#475569;--sk-borda:#E5E7EB;--sk-fundo:#F3F4F6;--sk-superficie:#FFFFFF;
 --sombra:0 3px 25px rgba(0,0,0,.10);--sombra-leve:0 1px 2px rgba(0,0,0,.08)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;padding-bottom:56px;font:14px/1.5 "Bricolage Grotesque",-apple-system,"Segoe UI",sans-serif;background:var(--sk-fundo);color:var(--sk-texto)}
+body{margin:0;font:14px/1.5 "Bricolage Grotesque",-apple-system,"Segoe UI",sans-serif;background:var(--sk-fundo);color:var(--sk-texto)}
 header{background:var(--sk-marinho);color:#fff;padding:20px 24px}
 .topo{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:16px}
 .logo{width:56px;height:56px;border-radius:16px;background:#fff;padding:4px;object-fit:contain;flex:none}
@@ -40,7 +40,7 @@ select:disabled,input:disabled{opacity:.55}
 .item a.sec{background:#fff;color:var(--sk-marinho);border:1px solid var(--sk-marinho);line-height:38px}
 .item a.sec:hover{background:var(--sk-marinho);color:#fff}
 .item a:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
-footer{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--sk-marinho);color:#fff;text-align:center;font-size:13px;padding:10px 16px;box-shadow:0 -1px 6px rgba(0,0,0,.12)}
+footer{text-align:center;font-size:12px;color:var(--sk-texto-sec);padding:16px 16px calc(16px + env(safe-area-inset-bottom));margin-top:8px;border-top:1px solid var(--sk-borda)}
 button{height:44px;padding:0 20px;border:1px solid var(--sk-marinho);border-radius:999px;background:#fff;color:var(--sk-marinho);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 button:hover{background:var(--sk-marinho);color:#fff}
 button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
@@ -51,7 +51,7 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 #alerta[hidden]{display:none}
 #mais{display:block;margin:12px auto 0}
 #mais[hidden]{display:none}
-@media(max-width:600px){header{padding:16px}header h1{font-size:20px}.logo{width:44px;height:44px}.acoes{width:100%}.item a{flex:1}}
+@media(max-width:600px){header{padding:12px 16px}.topo{gap:12px}header h1{font-size:18px}header p{font-size:12px;margin-top:2px}.logo{width:40px;height:40px;border-radius:12px}main{margin:14px auto}.filtros{grid-template-columns:1fr 1fr;padding:14px;gap:10px;border-radius:20px}label{margin-left:10px}input,select{padding:0 12px;text-overflow:ellipsis}#msg{margin:14px 4px 8px;font-size:16px}.item{padding:12px 14px;gap:10px;margin-bottom:8px}.item .nome{font-size:14px}.acoes{width:100%}.item a{flex:1;min-width:0;height:40px;line-height:40px}.item a.sec{line-height:38px}}
 </style>
 </head>
 <body>
@@ -67,7 +67,7 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 <main>
   <div id="alerta" role="alert" hidden></div>
   <div class="filtros">
-    <div><label for="loja">Loja</label><input id="loja" type="number" inputmode="numeric" min="1" placeholder="Ex.: 12" disabled></div>
+    <div><label for="loja">Loja</label><input id="loja" type="number" inputmode="numeric" enterkeyhint="search" min="1" placeholder="Ex.: 12" disabled></div>
     <div><label for="neg">Negócio</label><select id="neg" disabled></select></div>
     <div><label for="cat">Categoria</label><select id="cat" disabled></select></div>
     <div><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
@@ -77,8 +77,8 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
   <div id="msg">Carregando lista de planogramas...</div>
   <div id="lista"></div>
   <button id="mais" type="button" hidden>Mostrar mais</button>
-  <footer><span id="info"></span></footer>
 </main>
+<footer><span id="info"></span></footer>
 <script>
 {
 const ALL="", GERAL="Geral", PAG=200;
@@ -135,6 +135,7 @@ function render(){
   mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
 }
 loja.addEventListener("input",update);
+loja.addEventListener("keydown",e=>{if(e.key==="Enter")loja.blur();});
 Object.values(SEL).forEach(s=>s.addEventListener("change",update));
 mais.addEventListener("click",render);
 // Na 1ª abertura da sessão, valida o link público antes de ir ao PDF
@@ -164,7 +165,7 @@ fetch("../indice.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.s
   ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),cat=p[1]||GERAL,sub=p[2]||GERAL,grupo=p.slice(3).join(" / ");
     return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],cat,sub,mes:data.slice(0,7),chave:cat+" › "+sub+(grupo?" › "+grupo:"")};});
   info.textContent="Lista atualizada em "+new Date(d.gerado).toLocaleString("pt-BR")+" · "+ITENS.length.toLocaleString("pt-BR")+" PDFs";
-  loja.disabled=false;update();loja.focus();
+  loja.disabled=false;update();if(matchMedia("(pointer:fine)").matches)loja.focus();
 }).catch(()=>{msg.textContent="Não foi possível carregar a lista de planogramas. Tente recarregar a página.";});
 }
 </script>
