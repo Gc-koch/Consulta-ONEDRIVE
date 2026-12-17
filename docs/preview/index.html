@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia - Consulta de Planogramas</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Página de consulta de planogramas em PDF. A pessoa digita o número da loja, escolhe negócio, categoria e subcategoria, e recebe a lista de PDFs com botão para abrir. Visual limpo com filtros no topo e lista de resultados agrupada.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#12161c);--card:light-dark(#fff,#1b2129);--txt:light-dark(#1d2433,#e6e9ee);--mut:light-dark(#5f6b7a,#9aa5b1);--line:light-dark(#dfe3e8,#2c343e);--pri:#0b5cad;--pri-h:#094a8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 24px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;color:var(--mut);font-size:13px}
+main{max-width:960px;margin:24px auto;padding:0 16px}
+.filtros{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+input,select{width:100%;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:var(--card);color:var(--txt)}
+input:focus,select:focus{outline:2px solid var(--pri);border-color:var(--pri)}
+select:disabled{opacity:.55}
+#msg{margin:16px 0 8px;color:var(--mut);font-size:14px}
+.grupo{margin-top:16px}
+.grupo h2{font-size:14px;color:var(--mut);margin:0 0 8px;font-weight:600}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.item .nome{font-weight:600}
+.item .meta{font-size:12px;color:var(--mut);margin-top:2px}
+.item a{flex-shrink:0;background:var(--pri);color:#fff;text-decoration:none;padding:9px 16px;border-radius:6px;font-size:14px;font-weight:600;min-width:96px;text-align:center}
+.item a:hover{background:var(--pri-h)}
+.tag{display:inline-block;font-size:11px;background:#fff4d6;color:#7a5a00;border-radius:4px;padding:1px 6px;margin-left:6px}
+footer{text-align:center;color:var(--mut);font-size:13px;margin:32px 0}
+button{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--txt);font-size:14px;font-weight:600;cursor:pointer}
+button:hover{border-color:var(--pri);color:var(--pri)}
+button:focus-visible{outline:2px solid var(--pri)}
+#limpar{margin-top:12px}
+#mais{display:block;margin:8px auto 0}
+#mais[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Consulta de Planogramas <small style="font-size:12px;background:#fff4d6;color:#7a5a00;padding:2px 8px;border-radius:4px;vertical-align:middle">PRÉVIA</small></h1>
+  <p>Use qualquer filtro, em qualquer ordem, para encontrar os PDFs.</p>
+</header>
+<main>
+  <div class="filtros">
+    <div><label for="loja">Loja</label><input id="loja" type="number" inputmode="numeric" min="1" placeholder="Ex.: 12" disabled></div>
+    <div><label for="neg">Negócio</label><select id="neg" disabled></select></div>
+    <div><label for="cat">Categoria</label><select id="cat" disabled></select></div>
+    <div><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
+    <div><label for="mes">Mês de atualização</label><select id="mes" disabled></select></div>
+  </div>
+  <button id="limpar" type="button">Limpar filtros</button>
+  <div id="msg">Carregando lista de planogramas...</div>
+  <div id="lista"></div>
+  <button id="mais" type="button" hidden>Mostrar mais</button>
+  <footer><span id="info"></span></footer>
+</main>
+<script>
+{
+const ALL="", GERAL="Geral", PAG=200;
+const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const $=id=>document.getElementById(id);
+const loja=$("loja"),msg=$("msg"),lista=$("lista"),info=$("info"),mais=$("mais");
+const SEL={neg:$("neg"),cat:$("cat"),sub:$("sub"),mes:$("mes")};
+const ord=(a,b)=>a.localeCompare(b,"pt-BR");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dt=s=>{const [y,m,d]=s.split("-");return d+"/"+m+"/"+y;};
+const cap=s=>s===s.toUpperCase()?s.charAt(0)+s.slice(1).toLowerCase():s;
+const nomeMes=k=>{const [y,m]=k.split("-");return MESES[+m-1].replace(/^./,c=>c.toUpperCase())+" de "+y;};
+const ROT={neg:cap,cat:v=>v,sub:v=>v,mes:nomeMes};
+let CFG,ITENS=[],atual=[],mostrados=0;
+function link(i){
+  const enc=encodeURIComponent,p=CFG.raiz+"/"+i.pasta;
+  return CFG.host+CFG.raiz.split("/Documents/")[0]+"/_layouts/15/onedrive.aspx?id="+enc(p+"/"+i.arq)+"&parent="+enc(p)+"&share="+CFG.share+"&ga=1";
+}
+function filtra(exceto){
+  const n=parseInt(loja.value,10);
+  return ITENS.filter(i=>(!n||i.lojas.includes(n))&&Object.keys(SEL).every(k=>k===exceto||!SEL[k].value||i[k]===SEL[k].value));
+}
+function opcoes(){
+  for(const k in SEL){
+    const sel=SEL[k],prev=sel.value;
+    let vals=[...new Set(filtra(k).map(i=>i[k]))];
+    vals=k==="mes"?vals.sort().reverse():vals.sort(ord);
+    sel.innerHTML="";
+    sel.add(new Option(k==="mes"?"Todos":"Todas",ALL));
+    vals.forEach(v=>sel.add(new Option(ROT[k](v),v)));
+    sel.value=vals.includes(prev)?prev:ALL;
+    sel.disabled=!vals.length;
+  }
+}
+function update(){
+  opcoes();
+  const algum=loja.value||Object.values(SEL).some(s=>s.value);
+  if(!algum){atual=[];lista.innerHTML="";mais.hidden=true;msg.textContent="Escolha a loja ou qualquer outro filtro para ver os PDFs.";return;}
+  atual=filtra().sort((a,b)=>b.data.localeCompare(a.data)||ord(a.chave,b.chave)||ord(a.arq,b.arq));
+  const n=parseInt(loja.value,10);
+  msg.textContent=atual.length.toLocaleString("pt-BR")+" planograma(s)"+(n?" para a loja "+n:"")+".";
+  lista.innerHTML="";mostrados=0;render();
+}
+function render(){
+  const fatia=atual.slice(mostrados,mostrados+PAG);
+  lista.insertAdjacentHTML("beforeend",fatia.map(i=>
+    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+" › "+esc(i.chave)+'</div></div><a href="'+esc(link(i))+'" target="_blank" rel="noopener">Abrir PDF</a></div>').join(""));
+  mostrados+=fatia.length;
+  mais.hidden=mostrados>=atual.length;
+  mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
+}
+loja.addEventListener("input",update);
+Object.values(SEL).forEach(s=>s.addEventListener("change",update));
+mais.addEventListener("click",render);
+$("limpar").addEventListener("click",()=>{loja.value="";Object.values(SEL).forEach(s=>s.value=ALL);update();});
+fetch("../indice.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
+  CFG=d;
+  ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),cat=p[1]||GERAL,sub=p[2]||GERAL,grupo=p.slice(3).join(" / ");
+    return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],cat,sub,mes:data.slice(0,7),chave:cat+" › "+sub+(grupo?" › "+grupo:"")};});
+  info.textContent="Lista atualizada em "+new Date(d.gerado).toLocaleString("pt-BR")+" · "+ITENS.length.toLocaleString("pt-BR")+" PDFs";
+  loja.disabled=false;update();loja.focus();
+}).catch(()=>{msg.textContent="Não foi possível carregar a lista de planogramas. Tente recarregar a página.";});
+}
+</script>
+</body>
+</html>
