@@ -3,9 +3,9 @@ name: Atualizar lista de planogramas
 on:
   workflow_dispatch:
   schedule:
-    # A cada 30 minutos, das 8h às 19h (horário de Brasília), segunda a sexta
-    - cron: "0,30 11-21 * * 1-5"
-    - cron: "0 22 * * 1-5"
+    # A cada 30 minutos, das 8h às 19h (horário de Brasília), segunda a sexta.
+    # Minutos 7 e 37 evitam os horários cheios, quando o GitHub mais atrasa agendamentos.
+    - cron: "7,37 11-21 * * 1-5"
 
 permissions:
   contents: write
@@ -19,15 +19,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Respeitar horário (8h às 19h, seg a sex, Brasília)
+        id: horario
+        run: |
+          h=$(TZ=America/Sao_Paulo date +%H); d=$(TZ=America/Sao_Paulo date +%u)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$d" -gt 5 ] || [ "$h" -lt 8 ] || [ "$h" -ge 19 ]; }; then
+            echo "Fora do horário ($d, ${h}h). Execução atrasada ignorada."
+            echo "pular=1" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.horario.outputs.pular != '1'
       - uses: actions/setup-python@v5
+        if: steps.horario.outputs.pular != '1'
         with:
           python-version: "3.12"
       - name: Ler pasta pública (somente leitura) e gerar indice.json
+        if: steps.horario.outputs.pular != '1'
         env:
           SHARE_TOKEN: ${{ secrets.PASTA_MASTER_ONEDRIVE }}
         run: python scripts/atualizar_indice.py
       - name: Salvar lista no repositório
+        if: steps.horario.outputs.pular != '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
