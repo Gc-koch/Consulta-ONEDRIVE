@@ -28,6 +28,9 @@ select:disabled{opacity:.55}
 .item .meta{font-size:12px;color:var(--mut);margin-top:2px}
 .item a{flex-shrink:0;background:var(--pri);color:#fff;text-decoration:none;padding:9px 16px;border-radius:6px;font-size:14px;font-weight:600;min-width:96px;text-align:center}
 .item a:hover{background:var(--pri-h)}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.item a.sec{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.item a.sec:hover{background:var(--pri);color:#fff}
 .tag{display:inline-block;font-size:11px;background:#fff4d6;color:#7a5a00;border-radius:4px;padding:1px 6px;margin-left:6px}
 footer{text-align:center;color:var(--mut);font-size:13px;margin:32px 0}
 button{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--txt);font-size:14px;font-weight:600;cursor:pointer}
@@ -75,6 +78,9 @@ const cap=s=>s===s.toUpperCase()?s.charAt(0)+s.slice(1).toLowerCase():s;
 const nomeMes=k=>{const [y,m]=k.split("-");return MESES[+m-1].replace(/^./,c=>c.toUpperCase())+" de "+y;};
 const ROT={neg:cap,cat:v=>v,sub:v=>v,mes:nomeMes};
 let CFG,ITENS=[],atual=[],mostrados=0;
+function caminho(i){return CFG.raiz+"/"+i.pasta+"/"+i.arq;}
+function linkPdf(i){return CFG.host+caminho(i).split("/").map(encodeURIComponent).join("/");}
+function linkBaixar(i){return CFG.host+CFG.raiz.split("/Documents/")[0]+"/_layouts/15/download.aspx?SourceUrl="+encodeURIComponent(caminho(i));}
 function link(i){
   const enc=encodeURIComponent,p=CFG.raiz+"/"+i.pasta;
   return CFG.host+CFG.raiz.split("/Documents/")[0]+"/_layouts/15/onedrive.aspx?id="+enc(p+"/"+i.arq)+"&parent="+enc(p)+"&share="+CFG.share+"&ga=1";
@@ -107,7 +113,7 @@ function update(){
 function render(){
   const fatia=atual.slice(mostrados,mostrados+PAG);
   lista.insertAdjacentHTML("beforeend",fatia.map(i=>
-    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+" › "+esc(i.chave)+'</div></div><a href="'+esc(link(i))+'" target="_blank" rel="noopener">Abrir PDF</a></div>').join(""));
+    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+" › "+esc(i.chave)+'</div></div><div class="acoes"><a href="'+esc(linkPdf(i))+'" target="_blank" rel="noopener">Abrir PDF</a><a class="sec" href="'+esc(linkBaixar(i))+'" target="_blank" rel="noopener">Baixar</a></div></div>').join(""));
   mostrados+=fatia.length;
   mais.hidden=mostrados>=atual.length;
   mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
