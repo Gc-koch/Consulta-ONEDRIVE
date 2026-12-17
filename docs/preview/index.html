@@ -83,8 +83,10 @@ body.menu main{flex:1;width:100%;margin:0 auto;display:flex;flex-direction:colum
   <div class="filtros">
     <div><label for="loja">Loja</label><input id="loja" type="number" inputmode="numeric" enterkeyhint="search" min="1" placeholder="Ex.: 12" disabled></div>
     <div><label for="neg">Negócio</label><select id="neg" disabled></select></div>
+    <div id="fDep"><label for="dep">Departamento</label><select id="dep" disabled></select></div>
     <div id="fCat"><label for="cat">Categoria</label><select id="cat" disabled></select></div>
     <div id="fSub"><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
+    <div id="fSeg"><label for="seg">Segmento</label><select id="seg" disabled></select></div>
     <div id="fMes"><label for="mes">Mês de atualização</label><select id="mes" disabled></select></div>
     <div class="acao-filtro"><button id="limpar" type="button">Limpar filtros</button></div>
   </div>
@@ -100,13 +102,13 @@ const ALL="", GERAL="Geral", PAG=200;
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const $=id=>document.getElementById(id);
 const loja=$("loja"),msg=$("msg"),lista=$("lista"),info=$("info"),mais=$("mais");
-const SEL={neg:$("neg"),cat:$("cat"),sub:$("sub"),mes:$("mes")};
+const SEL={neg:$("neg"),dep:$("dep"),cat:$("cat"),sub:$("sub"),seg:$("seg"),mes:$("mes")};
 const ord=(a,b)=>a.localeCompare(b,"pt-BR");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dt=s=>{const [y,m,d]=s.split("-");return d+"/"+m+"/"+y;};
 const cap=s=>s===s.toUpperCase()?s.charAt(0)+s.slice(1).toLowerCase():s;
 const nomeMes=k=>{const [y,m]=k.split("-");return MESES[+m-1].replace(/^./,c=>c.toUpperCase())+" de "+y;};
-const ROT={neg:cap,cat:v=>v,sub:v=>v,mes:nomeMes};
+const ROT={neg:cap,dep:v=>v,cat:v=>v,sub:v=>v,seg:v=>v,mes:nomeMes};
 let CFG,ITENS=[],atual=[],mostrados=0;
 function caminho(i){return CFG.raiz+"/"+i.pasta+"/"+i.arq;}
 function linkPdf(i){return CFG.host+caminho(i).split("/").map(encodeURIComponent).join("/");}
@@ -177,7 +179,7 @@ function carrega(m){
   CFG=null;ITENS=[];atual=[];lista.innerHTML="";mais.hidden=true;info.textContent="";$("alerta").hidden=true;
   loja.value="";loja.classList.remove("ativo");loja.disabled=true;
   Object.values(SEL).forEach(x=>{x.value=ALL;x.classList.remove("ativo");x.disabled=true;});
-  $("fCat").hidden=$("fSub").hidden=$("fMes").hidden=m==="plantas";
+  ["fDep","fCat","fSub","fSeg","fMes"].forEach(id=>$(id).hidden=m==="plantas");
   $("tit").textContent=M.tit;
   msg.textContent="Carregando lista de "+M.lista+"...";
   (simula?Promise.resolve({ok:false,erro:"(Simulação) O link público do OneDrive não abriu (pode ter sido removido ou expirado).",desde:new Date().toISOString()}):fetch(M.status,{cache:"no-store"}).then(r=>r.ok?r.json():null)).then(st=>{
@@ -190,8 +192,8 @@ function carrega(m){
   fetch(M.indice,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
     if(meu!==seq) return;
     CFG=d;
-    ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),cat=p[1]||GERAL,sub=p[2]||GERAL,grupo=p.slice(3).join(" / ");
-      return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],cat,sub,mes:data.slice(0,7),chave:m==="plantas"?"":cat+" › "+sub+(grupo?" › "+grupo:"")};});
+    ITENS=d.itens.map(([pi,arq,lojas,data])=>{const p=d.pastas[pi].split("/"),dep=p[1]||GERAL,cat=p[2]||GERAL,sub=p[3]||GERAL,seg=p.slice(4).join(" / ")||GERAL;
+      return {arq,lojas,data,pasta:d.pastas[pi],neg:p[0],dep,cat,sub,seg,mes:data.slice(0,7),chave:m==="plantas"?"":dep+" › "+cat+" › "+sub+(seg!==GERAL?" › "+seg:"")};});
     info.textContent="Lista atualizada em "+new Date(d.gerado).toLocaleString("pt-BR")+" · "+ITENS.length.toLocaleString("pt-BR")+" PDFs";
     loja.disabled=false;update();if(matchMedia("(pointer:fine)").matches)loja.focus();
   }).catch(()=>{if(meu===seq)msg.textContent="Não foi possível carregar a lista de "+M.lista+". Tente recarregar a página.";});
