@@ -116,7 +116,8 @@ loja.addEventListener("input",update);
 Object.values(SEL).forEach(s=>s.addEventListener("change",update));
 mais.addEventListener("click",render);
 $("limpar").addEventListener("click",()=>{loja.value="";Object.values(SEL).forEach(s=>s.value=ALL);update();});
-fetch("../status.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(st=>{
+const simula=location.search.includes("teste-erro");
+(simula?Promise.resolve({ok:false,erro:"(Simulação) O link público do OneDrive não abriu (pode ter sido removido ou expirado).",desde:new Date().toISOString()}):fetch("../status.json",{cache:"no-store"}).then(r=>r.ok?r.json():null)).then(st=>{
   if(!st||st.ok!==false) return;
   const a=$("alerta");
   a.innerHTML="<strong>Erro no link do OneDrive</strong>";
