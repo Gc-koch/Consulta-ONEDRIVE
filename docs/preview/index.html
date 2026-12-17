@@ -52,6 +52,8 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 #mais{display:block;margin:12px auto 0}
 #mais[hidden]{display:none}
 #menu{background:var(--sk-superficie);border-radius:24px;box-shadow:var(--sombra);padding:24px;text-align:center}
+body.menu{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body.menu main{flex:1;width:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center}
 #menu h2{margin:0 0 16px;font-size:20px;color:var(--sk-titulo)}
 .opcoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .opcoes button{height:160px;font-size:20px;border-radius:24px}
@@ -60,7 +62,7 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 @media(max-width:600px){.opcoes{grid-template-columns:1fr}.opcoes button{height:112px}header{padding:14px 16px}.topo{gap:12px}.topo>div{flex:1;text-align:center;padding-right:56px}header h1{font-size:18px;line-height:1.2}header h1 .t{display:block}header h1 .de{display:none}.selo{margin-left:0}header p{display:none}.logo{width:44px;height:44px;border-radius:12px}main{margin:14px auto}.filtros{grid-template-columns:1fr 1fr;padding:14px;gap:10px;border-radius:20px}label{margin-left:10px}input,select{padding:0 12px;text-overflow:ellipsis}#msg{margin:14px 4px 8px;font-size:16px}.item{padding:12px 14px;gap:10px;margin-bottom:8px}.item .nome{font-size:14px}.acoes{width:100%}.item a{flex:1;min-width:0;height:40px;line-height:40px}.item a.sec{line-height:38px}}
 </style>
 </head>
-<body>
+<body class="menu">
 <header>
   <div class="topo">
     <img class="logo" src="logo.png" alt="GC Koch" width="56" height="56">
@@ -195,7 +197,7 @@ function carrega(m){
   }).catch(()=>{if(meu===seq)msg.textContent="Não foi possível carregar a lista de "+M.lista+". Tente recarregar a página.";});
 }
 function ir(v){
-  $("menu").hidden=v!=="menu";$("vConsulta").hidden=v==="menu";$("voltar").hidden=v==="menu";
+  document.body.classList.toggle("menu",v==="menu");$("menu").hidden=v!=="menu";$("vConsulta").hidden=v==="menu";$("voltar").hidden=v==="menu";
   if(v==="menu"){seq++;$("tit").textContent="Planogramas e Plantas";$("alerta").hidden=true;}else carrega(v);
 }
 $("optPlano").addEventListener("click",()=>ir("plano"));
