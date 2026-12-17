@@ -15,10 +15,12 @@
 --sk-titulo:#0F172A;--sk-texto:#4B4B4D;--sk-texto-sec:#475569;--sk-borda:#E5E7EB;--sk-fundo:#F3F4F6;--sk-superficie:#FFFFFF;
 --sombra:0 3px 25px rgba(0,0,0,.10);--sombra-leve:0 1px 2px rgba(0,0,0,.08)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;font:14px/1.5 "Bricolage Grotesque",-apple-system,"Segoe UI",sans-serif;background:var(--sk-fundo);color:var(--sk-texto)}
+body{margin:0;padding-bottom:56px;font:14px/1.5 "Bricolage Grotesque",-apple-system,"Segoe UI",sans-serif;background:var(--sk-fundo);color:var(--sk-texto)}
 header{background:var(--sk-marinho);color:#fff;padding:20px 24px}
-header h1{margin:0 auto;max-width:960px;font-size:24px;font-weight:700;color:#fff}
-header p{margin:4px auto 0;max-width:960px;color:var(--sk-azul-claro);font-size:14px}
+.topo{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:16px}
+.logo{width:56px;height:56px;border-radius:16px;background:#fff;padding:4px;object-fit:contain;flex:none}
+header h1{margin:0;font-size:24px;font-weight:700;color:#fff}
+header p{margin:4px 0 0;color:var(--sk-azul-claro);font-size:14px}
 .selo{font-size:12px;font-weight:700;background:#fff;color:var(--sk-marinho);padding:2px 10px;border-radius:999px;vertical-align:middle;margin-left:6px}
 main{max-width:960px;margin:24px auto;padding:0 16px}
 .filtros{background:var(--sk-superficie);border-radius:24px;box-shadow:var(--sombra);padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
@@ -38,23 +40,29 @@ select:disabled,input:disabled{opacity:.55}
 .item a.sec{background:#fff;color:var(--sk-marinho);border:1px solid var(--sk-marinho);line-height:38px}
 .item a.sec:hover{background:var(--sk-marinho);color:#fff}
 .item a:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
-footer{text-align:center;color:var(--sk-texto-sec);font-size:12px;margin:32px 0}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--sk-marinho);color:#fff;text-align:center;font-size:13px;padding:10px 16px;box-shadow:0 -1px 6px rgba(0,0,0,.12)}
 button{height:44px;padding:0 20px;border:1px solid var(--sk-marinho);border-radius:999px;background:#fff;color:var(--sk-marinho);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 button:hover{background:var(--sk-marinho);color:#fff}
 button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
-#limpar{margin-top:14px}
+.acao-filtro{display:flex;align-items:flex-end}
+#limpar{width:100%}
 #alerta{background:#fff;color:var(--sk-vermelho-escuro);border:2px solid var(--sk-vermelho);border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:14px;box-shadow:var(--sombra-leve)}
 #alerta strong{display:block;font-size:16px;margin-bottom:2px;color:var(--sk-vermelho)}
 #alerta[hidden]{display:none}
 #mais{display:block;margin:12px auto 0}
 #mais[hidden]{display:none}
-@media(max-width:600px){header{padding:16px}header h1{font-size:20px}.acoes{width:100%}.item a{flex:1}}
+@media(max-width:600px){header{padding:16px}header h1{font-size:20px}.logo{width:44px;height:44px}.acoes{width:100%}.item a{flex:1}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Consulta de Planogramas <span class="selo">Prévia</span></h1>
-  <p>Use qualquer filtro, em qualquer ordem, para encontrar os PDFs.</p>
+  <div class="topo">
+    <img class="logo" src="logo.png" alt="GC Koch" width="56" height="56">
+    <div>
+      <h1>Consulta de Planogramas <span class="selo">Prévia</span></h1>
+      <p>Use qualquer filtro, em qualquer ordem, para encontrar os PDFs.</p>
+    </div>
+  </div>
 </header>
 <main>
   <div id="alerta" role="alert" hidden></div>
@@ -64,8 +72,8 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
     <div><label for="cat">Categoria</label><select id="cat" disabled></select></div>
     <div><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
     <div><label for="mes">Mês de atualização</label><select id="mes" disabled></select></div>
+    <div class="acao-filtro"><button id="limpar" type="button">Limpar filtros</button></div>
   </div>
-  <button id="limpar" type="button">Limpar filtros</button>
   <div id="msg">Carregando lista de planogramas...</div>
   <div id="lista"></div>
   <button id="mais" type="button" hidden>Mostrar mais</button>
