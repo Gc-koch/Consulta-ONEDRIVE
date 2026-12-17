@@ -39,6 +39,8 @@ select:disabled,input:disabled{opacity:.55}
 .item a:hover{background:var(--sk-vermelho-escuro)}
 .item a.sec{background:#fff;color:var(--sk-marinho);border:1px solid var(--sk-marinho);line-height:38px}
 .item a.sec:hover{background:var(--sk-marinho);color:#fff}
+.item button.env{flex-shrink:0;height:40px;min-width:110px;padding:0 20px;font-size:14px}
+.item button.env.ok{background:var(--sk-marinho);color:#fff}
 .item a:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 footer{text-align:center;font-size:12px;color:var(--sk-texto-sec);padding:16px 16px calc(16px + env(safe-area-inset-bottom));margin-top:8px;border-top:1px solid var(--sk-borda)}
 button{height:44px;padding:0 20px;border:1px solid var(--sk-marinho);border-radius:999px;background:#fff;color:var(--sk-marinho);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -64,7 +66,7 @@ body.menu main{flex:1;width:100%;margin:0 auto;display:flex;flex-direction:colum
 .opcoes button{height:160px;font-size:20px;border-radius:24px}
 #menu[hidden],#vConsulta[hidden],#voltar[hidden]{display:none}
 #voltar{margin:0 0 12px;height:40px}
-@media(max-width:600px){.opcoes{grid-template-columns:1fr}.opcoes button{height:112px}header{padding:14px 16px}.topo{gap:12px}.topo>div{flex:1;text-align:center;padding-right:56px}header h1{font-size:18px;line-height:1.2}header h1 .t{display:block}header h1 .de{display:none}.selo{margin-left:0}header p{display:none}.logo{width:44px;height:44px;border-radius:12px}main{margin:14px auto}.filtros{grid-template-columns:1fr 1fr;padding:14px;gap:10px;border-radius:20px}label{margin-left:10px}input,select{padding:0 12px;text-overflow:ellipsis}#msg{margin:14px 4px 8px;font-size:16px}.item{padding:12px 14px;gap:10px;margin-bottom:8px}.item .nome{font-size:14px}.acoes{width:100%}.item a{flex:1;min-width:0;height:40px;line-height:40px}.item a.sec{line-height:38px}}
+@media(max-width:600px){.opcoes{grid-template-columns:1fr}.opcoes button{height:112px}header{padding:14px 16px}.topo{gap:12px}.topo>div{flex:1;text-align:center;padding-right:56px}header h1{font-size:18px;line-height:1.2}header h1 .t{display:block}header h1 .de{display:none}.selo{margin-left:0}header p{display:none}.logo{width:44px;height:44px;border-radius:12px}main{margin:14px auto}.filtros{grid-template-columns:1fr 1fr;padding:14px;gap:10px;border-radius:20px}label{margin-left:10px}input,select{padding:0 12px;text-overflow:ellipsis}#msg{margin:14px 4px 8px;font-size:16px}.item{padding:12px 14px;gap:10px;margin-bottom:8px}.item .nome{font-size:14px}.acoes{width:100%}.item a{flex:1;min-width:0;height:40px;line-height:40px}.item button.env{flex:1;min-width:0;padding:0 8px}.item a.sec{line-height:38px}}
 </style>
 </head>
 <body class="menu">
@@ -151,8 +153,8 @@ function update(){
 }
 function render(){
   const fatia=atual.slice(mostrados,mostrados+PAG);
-  lista.insertAdjacentHTML("beforeend",fatia.map(i=>
-    '<div class="item"><div><div class="nome">'+(quebrado?'<span class="quebrado">LINK QUEBRADO</span>':'')+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+(i.chave?" › "+esc(i.chave):"")+'</div></div><div class="acoes"><a href="'+esc(linkPdf(i))+'" target="_blank" rel="noopener">Abrir PDF</a><a class="sec" href="'+esc(linkBaixar(i))+'" target="_blank" rel="noopener">Baixar</a></div></div>').join(""));
+  lista.insertAdjacentHTML("beforeend",fatia.map((i,k)=>
+    '<div class="item"><div><div class="nome">'+(quebrado?'<span class="quebrado">LINK QUEBRADO</span>':'')+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+(i.chave?" › "+esc(i.chave):"")+'</div></div><div class="acoes"><a href="'+esc(linkPdf(i))+'" target="_blank" rel="noopener">Abrir PDF</a><a class="sec" href="'+esc(linkBaixar(i))+'" target="_blank" rel="noopener">Baixar</a><button class="env" type="button" data-k="'+(mostrados+k)+'">Enviar</button></div></div>').join(""));
   mostrados+=fatia.length;
   mais.hidden=mostrados>=atual.length;
   mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
@@ -161,6 +163,22 @@ loja.addEventListener("input",update);
 loja.addEventListener("keydown",e=>{if(e.key==="Enter")loja.blur();});
 Object.values(SEL).forEach(s=>s.addEventListener("change",update));
 mais.addEventListener("click",render);
+// Enviar: abre o compartilhamento do celular (WhatsApp, e-mail...) ou copia o link.
+// Usa o link de convidado (share=), que abre o PDF mesmo para quem ainda não visitou a pasta.
+lista.addEventListener("click",async e=>{
+  const b=e.target.closest("button.env");
+  if(!b) return;
+  const i=atual[+b.dataset.k]; if(!i) return;
+  const url=link(i),nome=i.arq.replace(/\.pdf$/i,"");
+  if(navigator.share){
+    try{await navigator.share({title:nome,text:nome,url});return;}catch(err){if(err&&err.name==="AbortError") return;}
+  }
+  let copiado=false;
+  try{await navigator.clipboard.writeText(url);copiado=true;}catch(_){}
+  if(!copiado){window.prompt("Copie o link:",url);return;}
+  const t=b.textContent;b.textContent="Copiado!";b.classList.add("ok");
+  setTimeout(()=>{b.textContent=t;b.classList.remove("ok");},2000);
+});
 // Na 1ª abertura da sessão, valida o link público antes de ir ao PDF
 // (o OneDrive manda para a pasta raiz quando o navegador ainda não foi validado).
 lista.addEventListener("click",e=>{
