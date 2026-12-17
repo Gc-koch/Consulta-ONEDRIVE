@@ -49,6 +49,11 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 #alerta{background:#fff;color:var(--sk-vermelho-escuro);border:2px solid var(--sk-vermelho);border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:14px;box-shadow:var(--sombra-leve)}
 #alerta strong{display:block;font-size:16px;margin-bottom:2px;color:var(--sk-vermelho)}
 #alerta[hidden]{display:none}
+#aviso{background:#FFF8E1;color:var(--sk-titulo);border:2px solid #F5B301;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:14px;box-shadow:var(--sombra-leve)}
+#aviso strong{display:block;font-size:16px;margin-bottom:2px}
+#aviso ul{margin:6px 0 0;padding-left:18px}
+#aviso[hidden]{display:none}
+.quebrado{display:inline-block;background:var(--sk-vermelho);color:#fff;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:middle}
 #mais{display:block;margin:12px auto 0}
 #mais[hidden]{display:none}
 #menu{background:var(--sk-superficie);border-radius:24px;box-shadow:var(--sombra);padding:24px;text-align:center}
@@ -74,6 +79,7 @@ body.menu main{flex:1;width:100%;margin:0 auto;display:flex;flex-direction:colum
 </header>
 <main>
   <div id="alerta" role="alert" hidden></div>
+  <div id="aviso" role="status" hidden></div>
   <div id="menu">
     <h2>O que você quer consultar?</h2>
     <div class="opcoes"><button id="optPlano" type="button">Planograma</button><button id="optPlantas" type="button">Plantas</button></div>
@@ -146,7 +152,7 @@ function update(){
 function render(){
   const fatia=atual.slice(mostrados,mostrados+PAG);
   lista.insertAdjacentHTML("beforeend",fatia.map(i=>
-    '<div class="item"><div><div class="nome">'+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+(i.chave?" › "+esc(i.chave):"")+'</div></div><div class="acoes"><a href="'+esc(linkPdf(i))+'" target="_blank" rel="noopener">Abrir PDF</a><a class="sec" href="'+esc(linkBaixar(i))+'" target="_blank" rel="noopener">Baixar</a></div></div>').join(""));
+    '<div class="item"><div><div class="nome">'+(quebrado?'<span class="quebrado">LINK QUEBRADO</span>':'')+esc(i.arq.replace(/\.pdf$/i,""))+'</div><div class="meta">Atualizado em '+dt(i.data)+" · "+esc(cap(i.neg))+(i.chave?" › "+esc(i.chave):"")+'</div></div><div class="acoes"><a href="'+esc(linkPdf(i))+'" target="_blank" rel="noopener">Abrir PDF</a><a class="sec" href="'+esc(linkBaixar(i))+'" target="_blank" rel="noopener">Baixar</a></div></div>').join(""));
   mostrados+=fatia.length;
   mais.hidden=mostrados>=atual.length;
   mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
@@ -171,12 +177,12 @@ lista.addEventListener("click",e=>{
 });
 const simula=location.search.includes("teste-erro");
 const MODOS={
-  plano:{indice:"../indice.json",status:"../status.json",nome:"planograma(s)",lista:"planogramas",tit:"Planogramas"},
-  plantas:{indice:"../indice-plantas.json",status:"../status-plantas.json",nome:"planta(s)",lista:"plantas",tit:"Plantas"}};
-let modo="plano",seq=0;
+  plano:{indice:"../indice.json",status:"../status.json",mudancas:"../mudancas.json",nome:"planograma(s)",lista:"planogramas",tit:"Planogramas"},
+  plantas:{indice:"../indice-plantas.json",status:"../status-plantas.json",mudancas:"../mudancas-plantas.json",nome:"planta(s)",lista:"plantas",tit:"Plantas"}};
+let modo="plano",seq=0,quebrado=false;
 function carrega(m){
   const M=MODOS[m],meu=++seq;modo=m;
-  CFG=null;ITENS=[];atual=[];lista.innerHTML="";mais.hidden=true;info.textContent="";$("alerta").hidden=true;
+  CFG=null;ITENS=[];atual=[];lista.innerHTML="";mais.hidden=true;info.textContent="";$("alerta").hidden=true;$("aviso").hidden=true;quebrado=false;
   loja.value="";loja.classList.remove("ativo");loja.disabled=true;
   Object.values(SEL).forEach(x=>{x.value=ALL;x.classList.remove("ativo");x.disabled=true;});
   ["fDep","fCat","fSub","fSeg","fMes"].forEach(id=>$(id).hidden=m==="plantas");
@@ -185,9 +191,21 @@ function carrega(m){
   (simula?Promise.resolve({ok:false,erro:"(Simulação) O link público do OneDrive não abriu (pode ter sido removido ou expirado).",desde:new Date().toISOString()}):fetch(M.status,{cache:"no-store"}).then(r=>r.ok?r.json():null)).then(st=>{
     if(meu!==seq||!st||st.ok!==false) return;
     const a=$("alerta");
-    a.innerHTML="<strong>Erro no link do OneDrive</strong>";
-    a.append(st.erro+" Desde "+new Date(st.desde).toLocaleString("pt-BR")+". A lista abaixo pode estar desatualizada e alguns PDFs podem não abrir.");
-    a.hidden=false;
+    a.textContent="";
+    const t=document.createElement("strong");t.textContent="LINK QUEBRADO";a.append(t);
+    a.append(st.erro+" Desde "+new Date(st.desde).toLocaleString("pt-BR")+". A lista abaixo pode estar desatualizada e os PDFs podem não abrir.");
+    a.hidden=false;quebrado=true;if(CFG)update();
+  }).catch(()=>{});
+  // Aviso de pastas ou arquivos movidos/renomeados no OneDrive (últimos 2 dias).
+  fetch(M.mudancas,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(mu=>{
+    if(meu!==seq||!mu||Date.now()-new Date(mu.quando)>2*864e5) return;
+    const mv=mu.arquivos_movidos||0,rn=mu.arquivos_renomeados||0,v=$("aviso");
+    v.textContent="";
+    const t=document.createElement("strong");t.textContent=(mu.pastas&&mu.pastas.length?"Pastas reorganizadas":"Arquivos movidos")+" no OneDrive em "+new Date(mu.quando).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+    v.append(t,(mv?mv+" arquivo(s) movido(s)":"")+(mv&&rn?" e ":"")+(rn?rn+" renomeado(s)":"")+". A lista já foi atualizada; links antigos salvos por aí podem não abrir mais.");
+    if(mu.pastas&&mu.pastas.length){const ul=document.createElement("ul");
+      mu.pastas.slice(0,3).forEach(x=>{const li=document.createElement("li");li.textContent=x.de+" → "+x.para;ul.append(li);});v.append(ul);}
+    v.hidden=false;
   }).catch(()=>{});
   fetch(M.indice,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
     if(meu!==seq) return;
@@ -203,7 +221,7 @@ function carrega(m){
 }
 function ir(v){
   document.body.classList.toggle("menu",v==="menu");$("menu").hidden=v!=="menu";$("vConsulta").hidden=v==="menu";$("voltar").hidden=v==="menu";
-  if(v==="menu"){seq++;$("tit").textContent="Planogramas e Plantas";$("alerta").hidden=true;}else carrega(v);
+  if(v==="menu"){seq++;$("tit").textContent="Planogramas e Plantas";$("alerta").hidden=true;$("aviso").hidden=true;}else carrega(v);
 }
 $("optPlano").addEventListener("click",()=>ir("plano"));
 $("optPlantas").addEventListener("click",()=>ir("plantas"));

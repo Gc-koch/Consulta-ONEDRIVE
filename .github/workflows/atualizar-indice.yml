@@ -49,7 +49,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add docs/indice.json docs/status.json docs/indice-plantas.json docs/status-plantas.json 2>/dev/null || git add docs/indice.json
+          git add docs/indice.json docs/status.json docs/indice-plantas.json docs/status-plantas.json docs/mudancas.json docs/mudancas-plantas.json 2>/dev/null || git add docs/indice.json
           if git diff --cached --quiet; then
             echo "Lista sem mudanças."
           else
