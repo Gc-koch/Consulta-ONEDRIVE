@@ -54,10 +54,10 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
 #menu{background:var(--sk-superficie);border-radius:24px;box-shadow:var(--sombra);padding:24px;text-align:center}
 #menu h2{margin:0 0 16px;font-size:20px;color:var(--sk-titulo)}
 .opcoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.opcoes button{height:96px;font-size:20px;border-radius:24px}
+.opcoes button{height:160px;font-size:20px;border-radius:24px}
 #menu[hidden],#vConsulta[hidden],#voltar[hidden]{display:none}
 #voltar{margin:0 0 12px;height:40px}
-@media(max-width:600px){.opcoes{grid-template-columns:1fr}.opcoes button{height:72px}header{padding:14px 16px}.topo{gap:12px}.topo>div{flex:1;text-align:center;padding-right:56px}header h1{font-size:18px;line-height:1.2}header h1 .t{display:block}header h1 .de{display:none}.selo{margin-left:0}header p{display:none}.logo{width:44px;height:44px;border-radius:12px}main{margin:14px auto}.filtros{grid-template-columns:1fr 1fr;padding:14px;gap:10px;border-radius:20px}label{margin-left:10px}input,select{padding:0 12px;text-overflow:ellipsis}#msg{margin:14px 4px 8px;font-size:16px}.item{padding:12px 14px;gap:10px;margin-bottom:8px}.item .nome{font-size:14px}.acoes{width:100%}.item a{flex:1;min-width:0;height:40px;line-height:40px}.item a.sec{line-height:38px}}
+@media(max-width:600px){.opcoes{grid-template-columns:1fr}.opcoes button{height:112px}header{padding:14px 16px}.topo{gap:12px}.topo>div{flex:1;text-align:center;padding-right:56px}header h1{font-size:18px;line-height:1.2}header h1 .t{display:block}header h1 .de{display:none}.selo{margin-left:0}header p{display:none}.logo{width:44px;height:44px;border-radius:12px}main{margin:14px auto}.filtros{grid-template-columns:1fr 1fr;padding:14px;gap:10px;border-radius:20px}label{margin-left:10px}input,select{padding:0 12px;text-overflow:ellipsis}#msg{margin:14px 4px 8px;font-size:16px}.item{padding:12px 14px;gap:10px;margin-bottom:8px}.item .nome{font-size:14px}.acoes{width:100%}.item a{flex:1;min-width:0;height:40px;line-height:40px}.item a.sec{line-height:38px}}
 </style>
 </head>
 <body>
@@ -83,7 +83,7 @@ button:focus-visible{outline:3px solid var(--sk-azul-claro);outline-offset:2px}
     <div><label for="neg">Negócio</label><select id="neg" disabled></select></div>
     <div id="fCat"><label for="cat">Categoria</label><select id="cat" disabled></select></div>
     <div id="fSub"><label for="sub">Subcategoria</label><select id="sub" disabled></select></div>
-    <div><label for="mes">Mês de atualização</label><select id="mes" disabled></select></div>
+    <div id="fMes"><label for="mes">Mês de atualização</label><select id="mes" disabled></select></div>
     <div class="acao-filtro"><button id="limpar" type="button">Limpar filtros</button></div>
   </div>
   <div id="msg"></div>
@@ -156,12 +156,13 @@ mais.addEventListener("click",render);
 lista.addEventListener("click",e=>{
   const a=e.target.closest("a");
   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0) return;
-  let ok=false; try{ok=sessionStorage.getItem("od-validado")==="1";}catch(_){}
+  const chave="od-validado"+(modo==="plantas"?"-plantas":"");
+  let ok=false; try{ok=sessionStorage.getItem(chave)==="1";}catch(_){}
   if(ok) return;
   e.preventDefault();
   const w=window.open(CFG.host+"/:f:/g/personal/"+CFG.raiz.split("/personal/")[1].split("/")[0]+"/"+CFG.share,"_blank");
   if(!w){location.href=a.href;return;}
-  try{sessionStorage.setItem("od-validado","1");}catch(_){}
+  try{sessionStorage.setItem(chave,"1");}catch(_){}
   setTimeout(()=>{try{w.location.href=a.href;}catch(_){window.open(a.href,"_blank");}},1000);
 });
 const simula=location.search.includes("teste-erro");
@@ -174,7 +175,7 @@ function carrega(m){
   CFG=null;ITENS=[];atual=[];lista.innerHTML="";mais.hidden=true;info.textContent="";$("alerta").hidden=true;
   loja.value="";loja.classList.remove("ativo");loja.disabled=true;
   Object.values(SEL).forEach(x=>{x.value=ALL;x.classList.remove("ativo");x.disabled=true;});
-  $("fCat").hidden=$("fSub").hidden=m==="plantas";
+  $("fCat").hidden=$("fSub").hidden=$("fMes").hidden=m==="plantas";
   $("tit").textContent=M.tit;
   msg.textContent="Carregando lista de "+M.lista+"...";
   (simula?Promise.resolve({ok:false,erro:"(Simulação) O link público do OneDrive não abriu (pode ter sido removido ou expirado).",desde:new Date().toISOString()}):fetch(M.status,{cache:"no-store"}).then(r=>r.ok?r.json():null)).then(st=>{
