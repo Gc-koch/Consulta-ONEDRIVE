@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- Google Tag Manager (contêiner GTM-N7S2BGS5): medição de lojas pesquisadas e PDFs abertos/baixados -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N7S2BGS5"></script>
+<!-- Google Analytics 4 (G-LK6CFLXVDN): medição de lojas pesquisadas e PDFs abertos/baixados -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LK6CFLXVDN"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  gtag('config', 'G-LK6CFLXVDN');
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -164,8 +165,14 @@ function render(){
   mais.hidden=mostrados>=atual.length;
   mais.textContent="Mostrar mais ("+(atual.length-mostrados).toLocaleString("pt-BR")+" restantes)";
 }
-// Medição (Google Tag Manager): só dados da consulta, nada pessoal.
-function track(evento,dados){try{(window.dataLayer=window.dataLayer||[]).push(Object.assign({event:evento},dados));}catch(_){}}
+// Medição (Google Analytics 4): só dados da consulta, nada pessoal.
+// Usa eventos padrão do GA4 (search, select_content), que aparecem nos relatórios sem configurar nada.
+function track(ev,d){try{
+  if(ev==="buscar_loja") gtag("event","search",{search_term:String(d.loja),tipo:d.tipo});
+  else if(ev==="abrir_pdf"||ev==="baixar_pdf") gtag("event","select_content",{content_type:(ev==="abrir_pdf"?"abrir ":"baixar ")+d.tipo,content_id:d.pdf,
+    loja:d.loja,negocio:d.negocio,departamento:d.departamento,categoria:d.categoria,subcategoria:d.subcategoria});
+  else gtag("event",ev,d);
+}catch(_){}}
 let tLoja,ultimaLoja="";
 loja.addEventListener("input",()=>{
   clearTimeout(tLoja);
