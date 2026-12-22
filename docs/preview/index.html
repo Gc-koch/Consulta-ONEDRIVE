@@ -195,13 +195,9 @@ mais.addEventListener("click",render);
 lista.addEventListener("click",e=>{
   const a=e.target.closest("a");
   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0) return;
-  const chave="od-validado"+(modo==="plantas"?"-plantas":"");
-  let ok=false; try{ok=sessionStorage.getItem(chave)==="1";}catch(_){}
-  if(ok) return;
   e.preventDefault();
   const w=window.open(CFG.host+"/:f:/g/personal/"+CFG.raiz.split("/personal/")[1].split("/")[0]+"/"+CFG.share,"_blank");
   if(!w){location.href=a.href;return;}
-  try{sessionStorage.setItem(chave,"1");}catch(_){}
   setTimeout(()=>{try{w.location.href=a.href;}catch(_){window.open(a.href,"_blank");}},1000);
 });
 const simula=location.search.includes("teste-erro");
